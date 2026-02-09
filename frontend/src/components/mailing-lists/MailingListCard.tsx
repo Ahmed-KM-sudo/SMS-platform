@@ -73,55 +73,61 @@ const MailingListCard: React.FC<MailingListCardProps> = ({
           </button>
           
           {showMenu && (
-            <div className="absolute right-0 top-8 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-10">
-              <button
-                onClick={() => {
-                  onView(mailingList);
-                  setShowMenu(false);
-                }}
-                className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-              >
-                <Eye className="h-4 w-4 mr-2" />
-                View Details
-              </button>
-              <button
-                onClick={() => {
-                  onEdit(mailingList);
-                  setShowMenu(false);
-                }}
-                className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-              >
-                <Edit2 className="h-4 w-4 mr-2" />
-                Edit
-              </button>
-              <button
-                onClick={() => {
-                  onManageContacts(mailingList);
-                  setShowMenu(false);
-                }}
-                className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                Manage Contacts
-              </button>
-              <button
-                onClick={handleDuplicate}
-                disabled={duplicateMailingList.isLoading}
-                className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
-              >
-                <Copy className="h-4 w-4 mr-2" />
-                Duplicate
-              </button>
-              <hr className="my-1 border-gray-200 dark:border-gray-700" />
-              <button
-                onClick={handleDelete}
-                disabled={deleteMailingList.isLoading}
-                className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete
-              </button>
-            </div>
+            <>
+              <div 
+                className="fixed inset-0 z-10" 
+                onClick={() => setShowMenu(false)}
+              />
+              <div className="absolute right-0 top-8 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-20">
+                <button
+                  onClick={() => {
+                    onView(mailingList);
+                    setShowMenu(false);
+                  }}
+                  className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <Eye className="h-4 w-4 mr-2" />
+                  View Details
+                </button>
+                <button
+                  onClick={() => {
+                    onEdit(mailingList);
+                    setShowMenu(false);
+                  }}
+                  className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <Edit2 className="h-4 w-4 mr-2" />
+                  Edit
+                </button>
+                <button
+                  onClick={() => {
+                    onManageContacts(mailingList);
+                    setShowMenu(false);
+                  }}
+                  className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <Settings className="h-4 w-4 mr-2" />
+                  Manage Contacts
+                </button>
+                <button
+                  onClick={handleDuplicate}
+                  disabled={duplicateMailingList.isLoading}
+                  className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Duplicate
+                </button>
+                <hr className="my-1 border-gray-200 dark:border-gray-700" />
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteMailingList.isLoading}
+                  className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </button>
+              </div>
+            </>
           )}
         </div>
       </div>
@@ -159,14 +165,6 @@ const MailingListCard: React.FC<MailingListCardProps> = ({
           Manage
         </button>
       </div>
-
-      {/* Click outside to close menu */}
-      {showMenu && (
-        <div 
-          className="fixed inset-0 z-0" 
-          onClick={() => setShowMenu(false)}
-        />
-      )}
     </div>
   );
 };

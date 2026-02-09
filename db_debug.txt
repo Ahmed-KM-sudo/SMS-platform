@@ -1,0 +1,1 @@
+DEBUG: STARTING ENGINE WITH URL: postgresql://postgres:Kxsd2882@127.0.0.1:5433/sms_platform_db

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 from datetime import datetime
-from typing import Optional, Literal
+from typing import Optional, Literal, Dict, Any
 
 class CampaignBase(BaseModel):
     nom_campagne: str
@@ -9,6 +9,10 @@ class CampaignBase(BaseModel):
     statut: Literal['draft', 'scheduled', 'active', 'completed', 'paused']
     type_campagne: Literal['promotional', 'informational', 'follow_up']
     id_modele: Optional[int] = None
+    scheduled_send_time: Optional[datetime] = None
+    timezone: str = 'UTC'
+    is_recurring: bool = False
+    recurrence_pattern: Optional[Dict[str, Any]] = None
 
 class CampaignCreate(CampaignBase):
     pass
@@ -20,12 +24,20 @@ class CampaignUpdate(BaseModel):
     statut: Optional[Literal['draft', 'scheduled', 'active', 'completed', 'paused']] = None
     type_campagne: Optional[Literal['promotional', 'informational', 'follow_up']] = None
     id_modele: Optional[int] = None
+    scheduled_send_time: Optional[datetime] = None
+    timezone: Optional[str] = None
+    is_recurring: Optional[bool] = None
+    recurrence_pattern: Optional[Dict[str, Any]] = None
 
 class CampaignInDBBase(CampaignBase):
     id_campagne: int
     id_agent: int
     created_at: datetime
     updated_at: datetime
+    scheduled_send_time: Optional[datetime] = None
+    timezone: str = 'UTC'
+    is_recurring: bool = False
+    recurrence_pattern: Optional[Dict[str, Any]] = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -32,14 +32,35 @@ class CampaignExecutionService:
 
         if campaign.statut != 'draft':
             logger.warning(f"Launch failed: Campaign {campaign_id} is not in 'draft' status (current: {campaign.statut}).")
-            return {"success": False, "message": f"Campaign is not in 'draft' status."}
+            return {"success": False, "message": f"Campaign is not in 'draft' status. Current status: {campaign.statut}"}
 
-        if not campaign.can_be_launched():
-            logger.warning(f"Launch failed: Campaign {campaign_id} does not meet launch requirements (missing template or lists).")
-            return {"success": False, "message": "Campaign must have a template and at least one mailing list."}
+        # Check if template exists
+        if not campaign.template:
+            logger.warning(f"Launch failed: Campaign {campaign_id} has no template assigned.")
+            return {"success": False, "message": "Campaign launch failed: Please assign a message template to this campaign before launching."}
+
+        # Check if at least one mailing list is assigned
+        if not campaign.mailing_lists or len(campaign.mailing_lists) == 0:
+            logger.warning(f"Launch failed: Campaign {campaign_id} has no mailing lists assigned.")
+            return {"success": False, "message": "Campaign launch failed: Please assign at least one mailing list to this campaign before launching."}
+
+        # Count total contacts in all mailing lists
+        total_contacts = 0
+        opted_in_contacts = 0
+        for mailing_list in campaign.mailing_lists:
+            total_contacts += len(mailing_list.contacts)
+            opted_in_contacts += sum(1 for c in mailing_list.contacts if c.statut_opt_in)
+        
+        if total_contacts == 0:
+            logger.warning(f"Launch failed: Campaign {campaign_id} mailing lists have no contacts.")
+            return {"success": False, "message": "Failed to launch campaign: No contacts found in campaign mailing lists. Please add contacts to the mailing lists before launching."}
+        
+        if opted_in_contacts == 0:
+            logger.warning(f"Launch failed: Campaign {campaign_id} has no opted-in contacts ({total_contacts} total contacts, but all opted out).")
+            return {"success": False, "message": f"Failed to launch campaign: All {total_contacts} contacts have opted out. Please ensure contacts have opted in before launching."}
 
         # All checks passed, proceed with launch
-        logger.info(f"Launching campaign {campaign_id}...")
+        logger.info(f"Launching campaign {campaign_id} with {opted_in_contacts} opted-in contacts out of {total_contacts} total...")
         campaign.statut = 'active'
 
         message_template = campaign.template.contenu_modele
@@ -78,13 +99,16 @@ class CampaignExecutionService:
         if queued_count > 0:
             self.db.commit()
             logger.info(f"Successfully launched campaign {campaign.id_campagne} and queued {queued_count} messages.")
-            return {"success": True, "message": "Campaign launched successfully.", "queued_count": queued_count}
+            return {"success": True, "message": f"Campaign launched successfully! {queued_count} messages queued for delivery.", "queued_count": queued_count}
         else:
             # If no contacts were valid, rollback the status change
             campaign.statut = 'draft'
             self.db.commit()
-            logger.warning(f"Campaign {campaign.id_campagne} launched, but no valid contacts found to queue.")
-            return {"success": False, "message": "No valid contacts found in campaign mailing lists."}
+            logger.warning(f"Campaign {campaign.id_campagne} launch failed: no valid phone numbers found ({opted_in_contacts} contacts checked).")
+            return {
+                "success": False, 
+                "message": f"Failed to launch campaign: No valid contacts found. All {opted_in_contacts} phone numbers were invalid or improperly formatted. Please check contact phone numbers and try again."
+            }
 
     def preview_campaign(self, campaign_id: int, limit: int = 5) -> dict:
         """

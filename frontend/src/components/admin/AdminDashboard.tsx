@@ -20,29 +20,7 @@ const HealthStatusCard: React.FC<{
 };
 
 const AdminDashboard: React.FC = () => {
-  const { data: healthData, isLoading } = useHealthStatus();
-
-  return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-      <h3 className="text-xl font-bold mb-4 flex items-center"><Server size={20} className="mr-2"/> System Health Overview</h3>
-      {isLoading ? <p>Loading health status...</p> : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <HealthStatusCard
-            status={healthData?.overall_status}
-            service="Overall System"
-          />
-          {healthData?.checks.map(check => (
-            <HealthStatusCard
-              key={check.service}
-              status={check.status}
-              service={check.service}
-              details={check.details}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return null;
 };
 
 export default AdminDashboard;

@@ -118,28 +118,48 @@ def bulk_update_contact_opt_status(
 
 
 @router.post("/import", response_model=dict)
-def import_contacts(
+async def import_contacts(
     file: UploadFile = File(...),
+    skip_duplicates: bool = Query(True, description="Skip duplicate phone numbers instead of updating"),
     db: Session = Depends(get_db),
     current_user: Agent = Depends(get_current_user),
 ):
     """
-    Import contacts from a CSV or Excel file.
+    Import contacts from a CSV file.
 
-    The file should have the following columns:
-    - **FirstName**: The first name of the contact.
-    - **LastName**: The last name of the contact.
-    - **PhoneNumber**: The phone number of the contact (must be unique).
-    - **Email**: The email address of the contact (optional).
-    - **OptInStatus**: The opt-in status (True/False, optional, defaults to True).
-    - **Segment**: A custom segment for the contact (optional).
-    - **Zone**: The geographical zone of the contact (optional).
-    - **ClientType**: The type of client (optional).
+    **Required CSV Columns:**
+    - nom (Last Name)
+    - prenom (First Name)
+    - numero_telephone (Phone Number - must be unique)
 
-    The endpoint will validate each row. If any row fails validation, the entire
-    import will be rolled back and a detailed error report will be returned.
+    **Optional CSV Columns:**
+    - email
+    - segment
+    - zone_geographique
+    - type_client
+
+    **Example CSV:**
+    ```
+    nom,prenom,numero_telephone,email,segment,zone_geographique,type_client
+    Doe,John,+212612345678,john@example.com,Premium,Casablanca,VIP
+    Smith,Jane,+212698765432,jane@example.com,Standard,Rabat,Regular
+    ```
+
+    Returns a summary with:
+    - imported: Number of contacts successfully imported
+    - skipped: Number of duplicates skipped
+    - errors: List of validation errors
+    - total_processed: Total rows processed
     """
-    return contact_service.import_contacts_from_file(db=db, file=file)
+    from app.services.csv_import_service import CSVImportService
+    
+    result = await CSVImportService.process_csv_upload(
+        file=file,
+        db=db,
+        skip_duplicates=skip_duplicates
+    )
+    
+    return result
 
 
 @router.get("/segments", response_model=List[str])

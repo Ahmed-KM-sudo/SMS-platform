@@ -244,7 +244,14 @@ class SMSQueueService:
             func.count(SMSQueue.id).label('count')
         ).group_by(SMSQueue.status).all()
         
-        stats['status_counts'] = {status: count for status, count in status_counts}
+        status_dict = {status: count for status, count in status_counts}
+        
+        # Map status counts to expected fields
+        stats['total_pending'] = status_dict.get('pending', 0)
+        stats['total_processing'] = status_dict.get('processing', 0)
+        stats['total_sent'] = status_dict.get('sent', 0)
+        stats['total_failed'] = status_dict.get('failed', 0)
+        stats['total_cancelled'] = status_dict.get('cancelled', 0)
         
         # Priority distribution for pending messages
         priority_counts = self.db.query(
@@ -268,14 +275,22 @@ class SMSQueueService:
             )
         ).scalar()
         
-        stats['avg_processing_time_seconds'] = float(avg_processing_time) if avg_processing_time else 0
+        stats['average_processing_time'] = float(avg_processing_time) if avg_processing_time else 0.0
+        
+        # Calculate success rate
+        total_completed = stats['total_sent'] + stats['total_failed']
+        stats['success_rate'] = (stats['total_sent'] / total_completed * 100) if total_completed > 0 else 0.0
+        
+        # Calculate retry rate
+        messages_with_retries = self.db.query(func.count(SMSQueue.id)).filter(
+            SMSQueue.attempts > 1
+        ).scalar()
+        total_messages = sum([stats['total_pending'], stats['total_processing'], 
+                              stats['total_sent'], stats['total_failed'], stats['total_cancelled']])
+        stats['retry_rate'] = (messages_with_retries / total_messages * 100) if total_messages > 0 else 0.0
         
         # Failed messages requiring attention
-        failed_count = self.db.query(func.count(SMSQueue.id)).filter(
-            SMSQueue.status == 'failed'
-        ).scalar()
-        
-        stats['failed_messages'] = failed_count
+        stats['failed_messages'] = stats['total_failed']
         
         # Messages scheduled for future
         future_scheduled = self.db.query(func.count(SMSQueue.id)).filter(

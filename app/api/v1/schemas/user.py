@@ -17,6 +17,10 @@ class UserUpdate(BaseModel):
     is_active: Optional[bool] = None
     password: Optional[str] = None
 
+class UserPasswordUpdate(BaseModel):
+    current_password: str
+    new_password: str
+
 class User(UserBase):
     id_agent: int
     model_config = ConfigDict(from_attributes=True)

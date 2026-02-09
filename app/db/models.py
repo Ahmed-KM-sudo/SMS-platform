@@ -33,6 +33,7 @@ class Agent(Base):
     id_agent = Column(Integer, primary_key=True)
     nom_agent = Column(String(100), nullable=False)
     identifiant = Column(String(100), unique=True, nullable=False)
+    email = Column(String(255), unique=True, nullable=True)
     mot_de_passe = Column(String(255), nullable=False)
     role = Column(String(20), CheckConstraint("role IN ('admin', 'supervisor', 'agent')"), nullable=False)
     created_at = Column(TIMESTAMP, default=func.now())
@@ -42,6 +43,20 @@ class Agent(Base):
     templates = relationship("MessageTemplate", back_populates="creator")
     campaigns = relationship("Campaign", back_populates="agent")
     activity_logs = relationship("ActivityLog", back_populates="user")
+    password_reset_tokens = relationship("PasswordResetToken", back_populates="agent", cascade="all, delete-orphan")
+
+
+class PasswordResetToken(Base):
+    __tablename__ = 'password_reset_tokens'
+    id = Column(Integer, primary_key=True)
+    agent_id = Column(Integer, ForeignKey('agents.id_agent'), nullable=False)
+    token = Column(String(255), unique=True, nullable=False, index=True)
+    expires_at = Column(TIMESTAMP, nullable=False)
+    used = Column(Boolean, default=False)
+    created_at = Column(TIMESTAMP, default=func.now())
+
+    agent = relationship("Agent", back_populates="password_reset_tokens")
+
 
 class MessageTemplate(Base):
     __tablename__ = 'message_templates'
@@ -65,6 +80,13 @@ class Campaign(Base):
     type_campagne = Column(String(50), CheckConstraint("type_campagne IN ('promotional', 'informational', 'follow_up')"), nullable=False)
     id_agent = Column(Integer, ForeignKey('agents.id_agent'), nullable=False)
     id_modele = Column(Integer, ForeignKey('message_templates.id_modele'), nullable=True)
+    
+    # Scheduling fields
+    scheduled_send_time = Column(TIMESTAMP, nullable=True)  # Exact time to send
+    timezone = Column(String(50), default='UTC')  # Timezone for scheduling
+    is_recurring = Column(Boolean, default=False)  # Is this a recurring campaign
+    recurrence_pattern = Column(JSON, nullable=True)  # {frequency: 'daily'|'weekly'|'monthly', interval: 1, end_date: '2024-12-31'}
+    
     created_at = Column(TIMESTAMP, default=func.now())
     updated_at = Column(TIMESTAMP, default=func.now(), onupdate=func.now())
 
@@ -76,9 +98,13 @@ class Campaign(Base):
 
     def can_be_launched(self) -> bool:
         """Checks if the campaign has the minimum requirements to be launched."""
-        if not self.mailing_lists:
-            return False
         if not self.template:
+            return False
+        if not self.mailing_lists or len(self.mailing_lists) == 0:
+            return False
+        # Check if at least one mailing list has contacts
+        has_contacts = any(len(ml.contacts) > 0 for ml in self.mailing_lists)
+        if not has_contacts:
             return False
         return True
 

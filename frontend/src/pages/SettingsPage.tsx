@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { 
-  Settings, 
-  User, 
-  Bell, 
-  Shield, 
-  Globe, 
-  Smartphone, 
+import React, { useState, useEffect } from 'react';
+import {
+  Settings,
+  User,
+  Bell,
+  Shield,
+  Globe,
+  Smartphone,
   Palette,
   Save,
   Eye,
@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import { useTranslation } from '../hooks/useTranslation';
+import { userApi } from '../services/userApi';
 
 interface NotificationSettings {
   emailNotifications: boolean;
@@ -51,9 +54,15 @@ const SettingsPage: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   // Use theme context instead of local state
   const { theme, setTheme } = useTheme();
+
+  // Use language context
+  const { language, setLanguage } = useLanguage();
+
+  // Use translation hook
+  const { t } = useTranslation();
 
   // Settings state
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>({
@@ -71,9 +80,14 @@ const SettingsPage: React.FC = () => {
 
   const [generalSettings, setGeneralSettings] = useState<GeneralSettings>({
     timezone: 'UTC',
-    language: 'en',
+    language: language, // Use language from context
     dateFormat: 'DD/MM/YYYY',
   });
+
+  // Sync language with context when it changes
+  useEffect(() => {
+    setGeneralSettings(prev => ({ ...prev, language }));
+  }, [language]);
 
   const [smsSettings, setSmsSettings] = useState<SMSSettings>({
     defaultSender: 'SMS-PLATFORM',
@@ -83,41 +97,61 @@ const SettingsPage: React.FC = () => {
   });
 
   const tabs = [
-    { id: 'general', label: 'General', icon: Settings },
-    { id: 'account', label: 'Account', icon: User },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'security', label: 'Security', icon: Shield },
-    { id: 'sms', label: 'SMS Configuration', icon: Smartphone },
-    { id: 'appearance', label: 'Appearance', icon: Palette },
+    { id: 'general', label: t('generalSettings'), icon: Settings },
+    { id: 'account', label: t('accountSettings'), icon: User },
+    { id: 'notifications', label: t('notificationSettings'), icon: Bell },
+    { id: 'security', label: t('securitySettings'), icon: Shield },
+    { id: 'sms', label: t('smsConfiguration'), icon: Smartphone },
+    { id: 'appearance', label: t('appearance'), icon: Palette },
   ];
 
   const handleSaveSettings = () => {
-    // Here you would typically save to backend
+    // Save language to context (which will save to localStorage automatically)
+    setLanguage(generalSettings.language as 'fr' | 'en' | 'es' | 'de' | 'ar');
+
+    // Here you would typically save other settings to backend
     // The theme is automatically saved to localStorage by the ThemeContext
-    toast.success('Settings saved successfully!');
+    toast.success(t('settingsSaved'));
+
+    // Show a notification that the page will reload to apply language changes
+    setTimeout(() => {
+      toast.success(t('languageChanged'));
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    }, 500);
   };
 
-  const handlePasswordChange = () => {
+  const handlePasswordChange = async () => {
     if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast.error(t('passwordsDoNotMatch'));
       return;
     }
     if (newPassword.length < 8) {
-      toast.error('Password must be at least 8 characters long');
+      toast.error(t('passwordTooShort'));
       return;
     }
-    // Here you would typically update password via API
-    toast.success('Password updated successfully!');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+
+    try {
+      await userApi.updatePassword({
+        current_password: currentPassword,
+        new_password: newPassword
+      });
+      toast.success(t('passwordUpdated'));
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error) {
+      console.error('Failed to update password:', error);
+      toast.error(t('passwordUpdateFailed') || 'Failed to update password');
+    }
   };
 
   const renderGeneralSettings = () => (
     <div className="space-y-6">
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Timezone
+          {t('timezoneLabel')}
         </label>
         <select
           value={generalSettings.timezone}
@@ -136,24 +170,24 @@ const SettingsPage: React.FC = () => {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Language
+          {t('languageLabel')}
         </label>
         <select
           value={generalSettings.language}
           onChange={(e) => setGeneralSettings({ ...generalSettings, language: e.target.value })}
           className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
         >
-          <option value="en">English</option>
-          <option value="es">Spanish</option>
-          <option value="fr">French</option>
-          <option value="de">German</option>
-          <option value="ar">Arabic</option>
+          <option value="en">{t('languageEnglish')}</option>
+          <option value="es">{t('languageSpanish')}</option>
+          <option value="fr">{t('languageFrench')}</option>
+          <option value="de">{t('languageGerman')}</option>
+          <option value="ar">{t('languageArabic')}</option>
         </select>
       </div>
 
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Date Format
+          {t('dateFormatLabel')}
         </label>
         <select
           value={generalSettings.dateFormat}
@@ -171,11 +205,11 @@ const SettingsPage: React.FC = () => {
   const renderAccountSettings = () => (
     <div className="space-y-6">
       <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
-        <h4 className="font-medium text-yellow-800 dark:text-yellow-300 mb-2">Change Password</h4>
+        <h4 className="font-medium text-yellow-800 dark:text-yellow-300 mb-2">{t('changePassword')}</h4>
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Current Password
+              {t('currentPassword')}
             </label>
             <div className="relative">
               <input
@@ -183,7 +217,7 @@ const SettingsPage: React.FC = () => {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 className="w-full px-3 py-2 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
-                placeholder="Enter current password"
+                placeholder={t('currentPassword')}
               />
               <button
                 type="button"
@@ -201,27 +235,27 @@ const SettingsPage: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              New Password
+              {t('newPassword')}
             </label>
             <input
               type={showPassword ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
-              placeholder="Enter new password"
+              placeholder={t('newPassword')}
             />
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Confirm New Password
+              {t('confirmNewPassword')}
             </label>
             <input
               type={showPassword ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
-              placeholder="Confirm new password"
+              placeholder={t('confirmNewPassword')}
             />
           </div>
 
@@ -229,7 +263,7 @@ const SettingsPage: React.FC = () => {
             onClick={handlePasswordChange}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500"
           >
-            Update Password
+            {t('updatePassword')}
           </button>
         </div>
       </div>
@@ -242,16 +276,16 @@ const SettingsPage: React.FC = () => {
         <div key={key} className="flex items-center justify-between py-2">
           <div>
             <h4 className="font-medium text-gray-900 dark:text-white">
-              {key === 'emailNotifications' && 'Email Notifications'}
-              {key === 'smsNotifications' && 'SMS Notifications'}
-              {key === 'campaignAlerts' && 'Campaign Alerts'}
-              {key === 'systemUpdates' && 'System Updates'}
+              {key === 'emailNotifications' && t('emailNotifications')}
+              {key === 'smsNotifications' && t('smsNotifications')}
+              {key === 'campaignAlerts' && t('campaignAlerts')}
+              {key === 'systemUpdates' && t('systemUpdates')}
             </h4>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {key === 'emailNotifications' && 'Receive notifications via email'}
-              {key === 'smsNotifications' && 'Receive notifications via SMS'}
-              {key === 'campaignAlerts' && 'Get alerts about campaign status'}
-              {key === 'systemUpdates' && 'Notifications about system maintenance'}
+              {key === 'emailNotifications' && t('emailNotificationsDesc')}
+              {key === 'smsNotifications' && t('smsNotificationsDesc')}
+              {key === 'campaignAlerts' && t('campaignAlertsDesc')}
+              {key === 'systemUpdates' && t('systemUpdatesDesc')}
             </p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -275,8 +309,8 @@ const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between py-2">
         <div>
-          <h4 className="font-medium text-gray-900 dark:text-white">Two-Factor Authentication</h4>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Add an extra layer of security</p>
+          <h4 className="font-medium text-gray-900 dark:text-white">{t('twoFactorAuth')}</h4>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('twoFactorAuthDesc')}</p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer">
           <input
@@ -294,8 +328,9 @@ const SettingsPage: React.FC = () => {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Session Timeout (minutes)
+          {t('sessionTimeout')}
         </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t('sessionTimeoutDesc')}</p>
         <input
           type="number"
           value={securitySettings.sessionTimeout}
@@ -311,8 +346,9 @@ const SettingsPage: React.FC = () => {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Password Expiry (days)
+          {t('passwordExpiry')}
         </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t('passwordExpiryDesc')}</p>
         <input
           type="number"
           value={securitySettings.passwordExpiry}
@@ -332,8 +368,9 @@ const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Default Sender ID
+          {t('defaultSender')}
         </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t('defaultSenderDesc')}</p>
         <input
           type="text"
           value={smsSettings.defaultSender}
@@ -350,8 +387,9 @@ const SettingsPage: React.FC = () => {
 
       <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-          Rate Limiting (messages per minute)
+          {t('rateLimiting')}
         </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t('rateLimitingDesc')}</p>
         <input
           type="number"
           value={smsSettings.rateLimiting}
@@ -367,8 +405,8 @@ const SettingsPage: React.FC = () => {
 
       <div className="flex items-center justify-between py-2">
         <div>
-          <h4 className="font-medium text-gray-900 dark:text-white">Delivery Reports</h4>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Receive delivery confirmations</p>
+          <h4 className="font-medium text-gray-900 dark:text-white">{t('deliveryReports')}</h4>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('deliveryReportsDesc')}</p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer">
           <input
@@ -386,8 +424,8 @@ const SettingsPage: React.FC = () => {
 
       <div className="flex items-center justify-between py-2">
         <div>
-          <h4 className="font-medium text-gray-900 dark:text-white">Message Concatenation</h4>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Automatically split long messages</p>
+          <h4 className="font-medium text-gray-900 dark:text-white">{t('messageConcatenation')}</h4>
+          <p className="text-sm text-gray-500 dark:text-gray-400">{t('messageConcatenationDesc')}</p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer">
           <input
@@ -408,14 +446,15 @@ const SettingsPage: React.FC = () => {
   const renderAppearanceSettings = () => (
     <div className="space-y-6">
       <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">
-          Theme
+        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          {t('themeMode')}
         </label>
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t('themeModeDesc')}</p>
         <div className="grid grid-cols-3 gap-4">
           {[
-            { value: 'light', label: 'Light', icon: Sun },
-            { value: 'dark', label: 'Dark', icon: Moon },
-            { value: 'system', label: 'System', icon: Monitor }
+            { value: 'light', label: t('lightTheme'), icon: Sun },
+            { value: 'dark', label: t('darkTheme'), icon: Moon },
+            { value: 'system', label: t('systemTheme'), icon: Monitor }
           ].map((themeOption) => {
             const Icon = themeOption.icon;
             return (
@@ -423,30 +462,27 @@ const SettingsPage: React.FC = () => {
                 key={themeOption.value}
                 onClick={() => {
                   setTheme(themeOption.value as 'light' | 'dark' | 'system');
-                  toast.success(`Theme changed to ${themeOption.label}`);
+                  toast.success(`${t('themeMode')}: ${themeOption.label}`);
                 }}
-                className={`p-4 rounded-lg border-2 transition-all duration-200 flex flex-col items-center space-y-2 hover:scale-105 ${
-                  theme === themeOption.value
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 shadow-md'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 bg-white dark:bg-gray-700'
-                }`}
+                className={`p-4 rounded-lg border-2 transition-all duration-200 flex flex-col items-center space-y-2 hover:scale-105 ${theme === themeOption.value
+                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 shadow-md'
+                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 bg-white dark:bg-gray-700'
+                  }`}
               >
-                <Icon className={`h-6 w-6 ${
-                  theme === themeOption.value 
-                    ? 'text-blue-600 dark:text-blue-400' 
-                    : 'text-gray-500 dark:text-gray-400'
-                }`} />
-                <span className={`font-medium ${
-                  theme === themeOption.value 
-                    ? 'text-blue-700 dark:text-blue-300' 
-                    : 'text-gray-700 dark:text-gray-300'
-                }`}>
+                <Icon className={`h-6 w-6 ${theme === themeOption.value
+                  ? 'text-blue-600 dark:text-blue-400'
+                  : 'text-gray-500 dark:text-gray-400'
+                  }`} />
+                <span className={`font-medium ${theme === themeOption.value
+                  ? 'text-blue-700 dark:text-blue-300'
+                  : 'text-gray-700 dark:text-gray-300'
+                  }`}>
                   {themeOption.label}
                 </span>
                 {theme === themeOption.value && (
                   <div className="flex items-center text-xs text-blue-600 dark:text-blue-400">
                     <Check className="h-3 w-3 mr-1" />
-                    Active
+                    {t('active')}
                   </div>
                 )}
               </button>
@@ -454,7 +490,7 @@ const SettingsPage: React.FC = () => {
           })}
         </div>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">
-          Choose how the interface appears. System will use your device's theme preference.
+          Choisissez l'apparence de l'interface. Système utilisera les préférences de thème de votre appareil.
         </p>
       </div>
     </div>
@@ -475,10 +511,10 @@ const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-700 dark:to-indigo-700 rounded-lg shadow-lg">
-        <div className="px-6 py-8 text-white">
-          <h1 className="text-3xl font-bold mb-2">Settings</h1>
-          <p className="text-blue-100">Configure your application preferences and security settings.</p>
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+        <div className="p-6">
+          <h1 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">{t('settingsTitle')}</h1>
+          <p className="text-gray-600 dark:text-gray-400">{t('settingsSubtitle')}</p>
         </div>
       </div>
 
@@ -493,11 +529,10 @@ const SettingsPage: React.FC = () => {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${
-                      activeTab === tab.id
-                        ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-r-2 border-blue-500'
-                        : 'text-gray-700 dark:text-gray-300'
-                    }`}
+                    className={`w-full flex items-center px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors ${activeTab === tab.id
+                      ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-r-2 border-blue-500'
+                      : 'text-gray-700 dark:text-gray-300'
+                      }`}
                   >
                     <Icon className="h-5 w-5 mr-3" />
                     {tab.label}
@@ -520,7 +555,7 @@ const SettingsPage: React.FC = () => {
                 className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 transition-colors"
               >
                 <Save className="h-4 w-4 mr-2" />
-                Save Changes
+                {t('saveChanges')}
               </button>
             </div>
 

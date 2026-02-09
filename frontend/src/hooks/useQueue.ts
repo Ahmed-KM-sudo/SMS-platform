@@ -21,6 +21,19 @@ export const useQueueStats = (options?: { refetchInterval?: number }) => {
   return useQuery<QueueStats>('queue-stats', getQueueStats, {
     refetchInterval: options?.refetchInterval || 30000, // Refresh every 30 seconds
     staleTime: 10000, // Consider stale after 10 seconds
+    retry: (failureCount, error: any) => {
+      // Don't retry on 401 Unauthorized errors
+      if (error?.response?.status === 401) {
+        return false;
+      }
+      return failureCount < 2;
+    },
+    onError: (error: any) => {
+      // Only show toast for non-401 errors (401 is handled by api interceptor)
+      if (error?.response?.status !== 401) {
+        console.error('Failed to fetch queue stats:', error);
+      }
+    }
   });
 };
 
@@ -37,6 +50,19 @@ export const useQueueItems = (filters: {
     {
       refetchInterval: 15000, // Refresh every 15 seconds
       staleTime: 5000,
+      retry: (failureCount, error: any) => {
+        // Don't retry on 401 Unauthorized errors
+        if (error?.response?.status === 401) {
+          return false;
+        }
+        return failureCount < 2;
+      },
+      onError: (error: any) => {
+        // Only show toast for non-401 errors (401 is handled by api interceptor)
+        if (error?.response?.status !== 401) {
+          console.error('Failed to fetch queue items:', error);
+        }
+      }
     }
   );
 };

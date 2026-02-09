@@ -40,7 +40,110 @@ def read_campaigns(
     Retrieve campaigns.
     """
     campaigns = campaign_service.get_campaigns(db, skip=skip, limit=limit)
+    campaigns = campaign_service.get_campaigns(db, skip=skip, limit=limit)
     return campaigns
+
+
+@router.get("/analytics/performance", response_model=dict)
+def get_performance_analytics(
+    days: int = 30,
+    db: Session = Depends(get_db),
+    current_user: Agent = Depends(get_current_user),
+):
+    """
+    Get performance analytics for campaigns and messages over the last N days.
+    """
+    # Calculate date range
+    end_date = datetime.now()
+    start_date = end_date - timedelta(days=days)
+    
+    # Get overall delivery statistics
+    delivery_stats = (
+        db.query(
+            func.count(Message.id_message).label("total_messages"),
+            func.sum(case((Message.statut_livraison == "delivered", 1), else_=0)).label("delivered_count"),
+            func.sum(case((Message.statut_livraison == "failed", 1), else_=0)).label("failed_count"),
+        )
+        .filter(Message.date_envoi >= start_date)
+        .first()
+    )
+    
+    total_messages = delivery_stats.total_messages or 0
+    delivered_count = delivery_stats.delivered_count or 0
+    failed_count = delivery_stats.failed_count or 0
+    delivery_rate = (delivered_count / total_messages * 100) if total_messages > 0 else 0
+    
+    # Get daily volume data for the last 7 days
+    daily_volumes = []
+    for i in range(7):
+        day = end_date - timedelta(days=i)
+        day_start = day.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_end = day_start + timedelta(days=1)
+        
+        volume = (
+            db.query(func.count(Message.id_message))
+            .filter(Message.date_envoi >= day_start)
+            .filter(Message.date_envoi < day_end)
+            .scalar()
+        ) or 0
+        
+        daily_volumes.append({
+            "date": day.strftime("%Y-%m-%d"),
+            "volume": volume
+        })
+    
+    # Get monthly trend data (last 6 months)
+    monthly_trends = []
+    for i in range(6):
+        month = end_date.replace(day=1) - timedelta(days=30 * i)
+        month_start = month.replace(hour=0, minute=0, second=0, microsecond=0)
+        month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        
+        month_stats = (
+            db.query(
+                func.count(Message.id_message).label("total"),
+                func.sum(case((Message.statut_livraison == "delivered", 1), else_=0)).label("delivered"),
+                func.sum(case((Message.statut_livraison == "failed", 1), else_=0)).label("failed"),
+            )
+            .filter(Message.date_envoi >= month_start)
+            .filter(Message.date_envoi <= month_end)
+            .first()
+        )
+        
+        monthly_trends.append({
+            "month": month.strftime("%b"),
+            "delivered": month_stats.delivered or 0,
+            "failed": month_stats.failed or 0
+        })
+    
+    # Get hourly volume for today
+    today = end_date.replace(hour=0, minute=0, second=0, microsecond=0)
+    hourly_volumes = []
+    
+    for hour in range(0, 24, 4):  # Every 4 hours
+        hour_start = today + timedelta(hours=hour)
+        hour_end = hour_start + timedelta(hours=4)
+        
+        volume = (
+            db.query(func.count(Message.id_message))
+            .filter(Message.date_envoi >= hour_start)
+            .filter(Message.date_envoi < hour_end)
+            .scalar()
+        ) or 0
+        
+        hourly_volumes.append({
+            "time": f"{hour:02d}:00",
+            "volume": volume
+        })
+    
+    return {
+        "delivery_rate": round(delivery_rate, 1),
+        "total_delivered": delivered_count,
+        "total_failed": failed_count,
+        "daily_volumes": list(reversed(daily_volumes)),  # Most recent first
+        "monthly_trends": list(reversed(monthly_trends)),  # Most recent first
+        "hourly_volumes": hourly_volumes
+    }
 
 
 @router.get("/{campaign_id}", response_model=campaign_schema.Campaign)

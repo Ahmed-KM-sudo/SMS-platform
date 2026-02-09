@@ -8,7 +8,7 @@ services:
     volumes:
       - .:/app
     environment:
-      - DATABASE_URL=postgresql://user:password@db:5432/sms_campaign_db
+      - DATABASE_URL=postgresql://postgres:Kxsd2882@db:5432/sms_platform_db
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       # Add other necessary environment variables here
@@ -22,11 +22,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data/
     environment:
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=password
-      - POSTGRES_DB=sms_campaign_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Kxsd2882
+      - POSTGRES_DB=sms_platform_db
     ports:
-      - "5432:5432"
+      - "5433:5432"
 
   redis:
     image: redis:6.2-alpine
@@ -39,7 +39,7 @@ services:
     volumes:
       - .:/app
     environment:
-      - DATABASE_URL=postgresql://user:password@db:5432/sms_campaign_db
+      - DATABASE_URL=postgresql://postgres:Kxsd2882@db:5432/sms_platform_db
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:

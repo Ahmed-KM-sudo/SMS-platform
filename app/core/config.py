@@ -3,7 +3,7 @@ from typing import List, Optional
 from pathlib import Path
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
     DATABASE_URL: str
     JWT_SECRET_KEY: str
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     # SMS Service Settings
     BASE_URL: str
+    SMS_PROVIDER: str = "twilio"  # 'twilio' or 'mock'
     SMS_RATE_LIMIT: Optional[str] = None
 
     # Celery Settings

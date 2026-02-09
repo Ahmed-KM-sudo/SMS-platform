@@ -1,46 +1,84 @@
 version: '3.8'
 
 services:
+  # Frontend Application (React served by Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+  # Backend Application (FastAPI)
   app:
     build: .
-    # No ports exposed directly, Nginx will handle traffic
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    # No volume mount for code in production
-    environment:
-      - DATABASE_URL=${DATABASE_URL} # Use environment variables from a .env file
-      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
-      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
-      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
-      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
-      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
-      # etc.
-    depends_on:
-      - db
-      - redis
-
-  worker:
-    build: .
-    command: celery -A app.core.celery_app.celery_app worker -l info
-    # No volume mount for code in production
+    restart: unless-stopped
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - CELERY_BROKER_URL=${CELERY_BROKER_URL}
       - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - JWT_ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=11520
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER}
+      - BASE_URL=http://localhost:8000
+      - BACKEND_CORS_ORIGINS=["http://localhost", "http://127.0.0.1"]
     depends_on:
       - db
       - redis
 
+  # Celery Worker
+  worker:
+    build: .
+    command: celery -A app.core.celery_app.celery_app worker -l info
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_PHONE_NUMBER=${TWILIO_PHONE_NUMBER}
+    depends_on:
+      - db
+      - redis
+
+  # Main Reverse Proxy (Nginx)
   nginx:
     image: nginx:1.21-alpine
+    restart: unless-stopped
     ports:
       - "80:80"
-      - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      # Add volumes for SSL certificates here
-      # - ./nginx/certs:/etc/nginx/certs:ro
     depends_on:
+      - frontend
       - app
 
-  # Services from base docker-compose.yml are inherited
-  # We can override them if needed, but db and redis are fine as is.
+  # Database
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Kxsd2882
+      - POSTGRES_DB=sms_platform_db
+    ports:
+      - "5433:5432"
+
+  # Redis Broker
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
+  redis_data:

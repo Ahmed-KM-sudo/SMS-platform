@@ -6,8 +6,13 @@ import TemplateDropdown from './TemplateDropdown';
 import EditTemplateModal from './EditTemplateModal';
 import DeleteTemplateModal from './DeleteTemplateModal';
 
-const TemplateLibrary: React.FC = () => {
-  const { data: templates, isLoading, isError } = useTemplates();
+interface TemplateLibraryProps {
+  templates?: Template[];
+}
+
+const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ templates: templatesProp }) => {
+  const { data: templatesData, isLoading, isError } = useTemplates();
+  const templates = templatesProp || templatesData;
   const updateTemplate = useUpdateTemplate();
   const deleteTemplate = useDeleteTemplate();
 

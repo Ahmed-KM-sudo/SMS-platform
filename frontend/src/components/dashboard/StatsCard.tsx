@@ -51,11 +51,11 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon: Icon, color, 
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-premium border border-gray-100 dark:border-gray-700">
         <div className="animate-pulse">
           <div className="flex items-center justify-between">
             <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
-            <div className={`h-8 w-8 ${colorClass.bg} rounded`}></div>
+            <div className={`h-12 w-12 ${colorClass.bg} rounded-xl opacity-50`}></div>
           </div>
           <div className="mt-4 h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/3"></div>
           <div className="mt-2 h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/4"></div>
@@ -65,20 +65,22 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon: Icon, color, 
   }
 
   return (
-    <div className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md border ${colorClass.border} hover:shadow-lg transition-shadow`}>
+    <div className={`group bg-white dark:bg-gray-800 p-6 rounded-xl shadow-premium hover:shadow-premium-hover border border-gray-100 dark:border-gray-700 transition-all duration-300 hover:-translate-y-1`}>
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">{title}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
+          <p className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-1 tracking-wide uppercase">{title}</p>
+          <p className="text-2xl font-display font-bold text-gray-900 dark:text-white tracking-tight">{value}</p>
           {trend && (
-            <p className={`text-xs mt-1 ${
-              trend.value >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-            }`}>
-              {trend.value >= 0 ? '+' : ''}{trend.value}% {trend.label}
-            </p>
+            <div className={`flex items-center text-xs font-medium mt-2 px-2 py-1 rounded-md w-fit ${trend.value >= 0
+                ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+              }`}>
+              <span className="mr-1">{trend.value >= 0 ? '+' : ''}{trend.value}%</span>
+              <span className="opacity-80">{trend.label}</span>
+            </div>
           )}
         </div>
-        <div className={`${colorClass.bg} p-3 rounded-full`}>
+        <div className={`${colorClass.bg} p-3 rounded-xl shadow-sm group-hover:shadow-md transition-all`}>
           <Icon className={`h-6 w-6 ${colorClass.icon}`} />
         </div>
       </div>

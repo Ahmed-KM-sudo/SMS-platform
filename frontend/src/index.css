@@ -2,34 +2,147 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Smooth transitions for theme changes */
-* {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+/* ==============================================
+   SYSTÈME D'ESPACEMENT ET STYLE GLOBAL (PREMIUM)
+   ============================================== */
+
+@layer base {
+  html {
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    @apply selection:bg-primary-500/30 selection:text-primary-900;
+  }
+
+  body {
+    @apply h-full overflow-hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Outfit', sans-serif;
+  }
+
+  /* Accessibility Focus Ring */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500/50 ring-offset-2 ring-offset-white dark:ring-offset-gray-900 transition-shadow duration-200;
+  }
 }
 
-/* Ensure proper dark mode support */
-html {
-  color-scheme: light dark;
+@layer components {
+
+  /* Modern Glass Layout */
+  .layout-main {
+    @apply flex h-screen bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 overflow-hidden relative;
+    /* Richer, multi-color gradient background */
+    background-image:
+      radial-gradient(circle at 0% 0%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(217, 70, 239, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.05) 0%, transparent 50%);
+  }
+
+  /* Glassmorphism Sidebar */
+  .layout-sidebar {
+    @apply w-[17rem] flex-shrink-0 flex flex-col z-30 transition-all duration-300 bg-white/70 dark:bg-gray-900/70 border-r border-white/20 dark:border-gray-800/50 backdrop-blur-xl shadow-xl;
+  }
+
+  .layout-content {
+    @apply flex flex-col flex-1 overflow-hidden relative z-10;
+  }
+
+  /* Cards with Depth */
+  .container-card {
+    @apply bg-white/80 dark:bg-gray-900/60 backdrop-blur-sm border border-white/50 dark:border-gray-800/50 shadow-premium hover:shadow-premium-hover rounded-2xl overflow-hidden transition-all duration-300;
+  }
+
+  .glass-panel {
+    @apply bg-white/60 dark:bg-gray-900/60 backdrop-blur-md border border-white/20 dark:border-gray-700/30;
+  }
+
+  /* Navigation Item - Modern Pill Style */
+  .nav-item {
+    @apply flex items-center px-4 py-3 mx-3 mb-1 text-sm font-medium rounded-xl transition-all duration-200 relative overflow-hidden border border-transparent;
+  }
+
+  .nav-item-active {
+    @apply bg-gradient-to-r from-primary-500/10 to-primary-600/10 text-primary-700 dark:text-primary-300 border-primary-200/50 dark:border-primary-700/30;
+  }
+
+  .nav-item-active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 -translate-y-1/2 h-8 w-1 bg-primary-500 rounded-r-full;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+  }
+
+  .nav-item-inactive {
+    @apply text-gray-500 dark:text-gray-400 hover:bg-gray-100/50 dark:hover:bg-gray-800/50 hover:text-primary-600 dark:hover:text-primary-400;
+  }
+
+  /* Buttons - Premium */
+  .btn-primary {
+    @apply bg-gradient-to-r from-primary-600 to-primary-500 hover:to-primary-400 text-white shadow-lg shadow-primary-500/30 border border-white/10 px-4 py-2 rounded-lg font-medium active:scale-95 transition-all duration-200 hover:shadow-glow-sm hover:-translate-y-0.5;
+  }
+
+  .btn-secondary {
+    @apply bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 rounded-lg font-medium active:scale-95 transition-all duration-200;
+  }
+
+  /* Tables - Clean & Spacious */
+  .table-container {
+    @apply bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-2xl overflow-hidden border border-gray-200/50 dark:border-gray-800/50 shadow-sm;
+  }
+
+  .table-header {
+    @apply bg-gray-50/80 dark:bg-gray-800/80 border-b border-gray-100 dark:border-gray-700;
+  }
+
+  .table-header-cell {
+    @apply px-6 py-4 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider;
+  }
+
+  .table-row {
+    @apply hover:bg-primary-50/50 dark:hover:bg-primary-900/10 transition-colors border-b border-gray-50 dark:border-gray-800/50 last:border-0;
+  }
+
+  .table-cell {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-300;
+  }
 }
 
-html.dark {
-  color-scheme: dark;
-}
-
-/* Custom scrollbar for dark mode */
+/* Custom Scrollbar - Minimal */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-gray-100 dark:bg-gray-800;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-300 dark:bg-gray-600 rounded-full;
+  @apply bg-gray-200 dark:bg-gray-700/50 rounded-full transition-colors;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-400 dark:bg-gray-500;
+  @apply bg-primary-300 dark:bg-primary-600;
+}
+
+/* Utility Animations */
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

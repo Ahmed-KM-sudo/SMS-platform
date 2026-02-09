@@ -66,11 +66,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const { access_token } = response.data;
       localStorage.setItem('authToken', access_token);
-
-      // The useEffect will now run because setToken updates the token state.
-      // It will then call /users/me to fetch the user data.
       setToken(access_token);
-      toast.success('Logged in successfully!');
+
+      // Fetch user data immediately after setting token
+      // This ensures user is set before navigation happens
+      try {
+        const userResponse = await api.get<User>('/users/me');
+        setUser(userResponse.data);
+        toast.success('Logged in successfully!');
+      } catch (userError) {
+        console.error('Failed to fetch user data', userError);
+        // Clear the token if we can't fetch user data
+        localStorage.removeItem('authToken');
+        setToken(null);
+        throw new Error('Failed to retrieve user information');
+      }
 
     } catch (error: any) {
       console.error('Login failed', error);

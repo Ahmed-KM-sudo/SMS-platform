@@ -16,15 +16,21 @@ import MailingListCard from '../components/mailing-lists/MailingListCard';
 import MailingListModal from '../components/mailing-lists/MailingListModal';
 import MailingListDetailModal from '../components/mailing-lists/MailingListDetailModal';
 import ContactManagementModal from '../components/mailing-lists/ContactManagementModal';
+import Pagination from '../components/common/Pagination';
+import { useTranslation } from '../hooks/useTranslation';
 
 type ViewMode = 'grid' | 'list';
 type SortField = 'name' | 'contacts' | 'created_at';
 
+const PAGE_SIZE = 8;
+
 const MailingListsPage: React.FC = () => {
+  const { t } = useTranslation();
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<SortField>('created_at');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [currentPage, setCurrentPage] = useState(0);
   
   // Modal states
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -63,6 +69,18 @@ const MailingListsPage: React.FC = () => {
 
     return filtered;
   }, [mailingLists, searchTerm, sortField, sortDirection]);
+
+  // Pagination
+  const totalLists = filteredAndSortedLists.length;
+  const startIndex = currentPage * PAGE_SIZE;
+  const endIndex = startIndex + PAGE_SIZE;
+  const paginatedLists = filteredAndSortedLists.slice(startIndex, endIndex);
+
+  // Reset to page 0 when search/sort changes
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(0);
+  };
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -110,24 +128,22 @@ const MailingListsPage: React.FC = () => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </div>
-        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Error loading mailing lists</h3>
-        <p className="text-gray-600 dark:text-gray-400">Please try refreshing the page.</p>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">{t('errorLoadingLists')}</h3>
+        <p className="text-gray-600 dark:text-gray-400">{t('pleaseRefresh')}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-2">
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 dark:from-green-700 dark:to-emerald-700 rounded-lg shadow-lg">
-        <div className="px-6 py-8 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Mailing Lists</h1>
-              <p className="text-green-100">Organize and manage your contact lists for targeted campaigns.</p>
-            </div>
-            <Users className="h-12 w-12 text-green-200" />
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{t('mailingListsTitle')}</h1>
+            <p className="text-gray-600 dark:text-gray-400">{t('mailingListsSubtitle')}</p>
           </div>
+          <Users className="h-12 w-12 text-gray-400 dark:text-gray-500" />
         </div>
       </div>
 
@@ -139,7 +155,7 @@ const MailingListsPage: React.FC = () => {
               <List className="h-8 w-8 text-blue-600" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Lists</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('activeLists')}</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-white">{getActiveListsCount()}</p>
             </div>
           </div>
@@ -151,7 +167,7 @@ const MailingListsPage: React.FC = () => {
               <Users className="h-8 w-8 text-green-600" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Contacts</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('totalContacts')}</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-white">{getTotalContacts().toLocaleString()}</p>
             </div>
           </div>
@@ -163,7 +179,7 @@ const MailingListsPage: React.FC = () => {
               <BarChart3 className="h-8 w-8 text-purple-600" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg. List Size</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('averageListSize')}</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-white">
                 {getActiveListsCount() > 0 ? Math.round(getTotalContacts() / getActiveListsCount()) : 0}
               </p>
@@ -181,9 +197,9 @@ const MailingListsPage: React.FC = () => {
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <input
                 type="text"
-                placeholder="Search mailing lists..."
+                placeholder={t('searchLists')}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
@@ -198,7 +214,7 @@ const MailingListsPage: React.FC = () => {
                     : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600'
                 }`}
               >
-                Name {sortField === 'name' && (sortDirection === 'asc' ? '↑' : '↓')}
+                Nom {sortField === 'name' && (sortDirection === 'asc' ? '↑' : '↓')}
               </button>
               <button
                 onClick={() => handleSort('contacts')}
@@ -255,7 +271,7 @@ const MailingListsPage: React.FC = () => {
               className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Create List
+              {t('createList')}
             </button>
           </div>
         </div>
@@ -267,12 +283,12 @@ const MailingListsPage: React.FC = () => {
           <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
             <Users className="mx-auto h-12 w-12 text-gray-400 mb-4" />
             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              {searchTerm ? 'No lists found' : 'No mailing lists yet'}
+              {searchTerm ? t('noListsFound') : t('mailingListsTitle')}
             </h3>
             <p className="text-gray-600 dark:text-gray-400 mb-6">
               {searchTerm 
-                ? 'Try adjusting your search criteria' 
-                : 'Create your first mailing list to start organizing your contacts'
+                ? t('adjustSearchCriteria')
+                : t('createFirstList')
               }
             </p>
             {!searchTerm && (
@@ -281,13 +297,13 @@ const MailingListsPage: React.FC = () => {
                 className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Create Your First List
+                {t('createYourFirstList')}
               </button>
             )}
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAndSortedLists.map((list: MailingList) => (
+            {paginatedLists.map((list: MailingList) => (
               <MailingListCard
                 key={list.id_liste}
                 mailingList={list}
@@ -304,7 +320,7 @@ const MailingListsPage: React.FC = () => {
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Name
+                      Nom
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                       Description
@@ -313,7 +329,7 @@ const MailingListsPage: React.FC = () => {
                       Contacts
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Created
+                      Créé
                     </th>
                     <th className="relative px-6 py-3">
                       <span className="sr-only">Actions</span>
@@ -321,7 +337,7 @@ const MailingListsPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {filteredAndSortedLists.map((list: MailingList) => (
+                  {paginatedLists.map((list: MailingList) => (
                     <tr key={list.id_liste} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -330,7 +346,7 @@ const MailingListsPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
-                          {list.description || 'No description'}
+                          {list.description || 'Aucune description'}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -348,13 +364,13 @@ const MailingListsPage: React.FC = () => {
                             onClick={() => handleView(list)}
                             className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                           >
-                            View
+                            Voir
                           </button>
                           <button
                             onClick={() => handleManageContacts(list)}
                             className="text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
                           >
-                            Manage
+                            Gérer
                           </button>
                         </div>
                       </td>
@@ -366,6 +382,17 @@ const MailingListsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Pagination */}
+      {totalLists > 0 && (
+        <Pagination
+          currentPage={currentPage}
+          totalItems={totalLists}
+          pageSize={PAGE_SIZE}
+          onPageChange={setCurrentPage}
+          isLoading={isLoading}
+        />
+      )}
 
       {/* Modals */}
       <MailingListModal

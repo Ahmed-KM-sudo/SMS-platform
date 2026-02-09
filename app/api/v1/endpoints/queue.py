@@ -155,7 +155,7 @@ async def cancel_queue_item(
         
         success = queue_service.cancel_message(
             queue_item_id=item_id,
-            reason=f"Cancelled by user {current_user.nom_utilisateur}"
+            reason=f"Cancelled by user {current_user.nom_agent}"
         )
         
         if success:

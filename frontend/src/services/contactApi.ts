@@ -53,49 +53,42 @@ export const getContacts = async ({ filters, pagination }: { filters: ContactFil
 // };
 
 export const createContact = async (payload: ContactFormInputs): Promise<Contact> => {
-    const response = await api.post<Contact>('/contacts/', payload);
-    return response.data;
+  const response = await api.post<Contact>('/contacts/', payload);
+  return response.data;
 }
 
 export const updateContact = async ({ id, payload }: { id: number, payload: ContactFormInputs }): Promise<Contact> => {
-    const response = await api.put<Contact>(`/contacts/${id}`, payload);
-    return response.data;
+  const response = await api.put<Contact>(`/contacts/${id}`, payload);
+  return response.data;
 }
 
 export const deleteContact = async (id: number): Promise<void> => {
-    await api.delete(`/contacts/${id}`);
+  await api.delete(`/contacts/${id}`);
 }
 
 export interface BulkOptInPayload {
-    contact_ids: number[];
-    opt_in_status: boolean;
+  contact_ids: number[];
+  opt_in_status: boolean;
 }
 
 export const bulkUpdateOptStatus = async (payload: BulkOptInPayload): Promise<{ message: string }> => {
-    const response = await api.post<{ message: string }>('/contacts/bulk-opt-status', payload);
-    return response.data;
+  const response = await api.post<{ message: string }>('/contacts/bulk-opt-status', payload);
+  return response.data;
 }
 
 export interface ImportContactsResponse {
-    message: string;
-    errors?: Array<{
-        row: number;
-        errors: Array<{
-            loc: string[];
-            msg: string;
-            type: string;
-        }>;
-    }>;
+  imported: number;
+  skipped: number;
+  errors: string[];
+  total_processed: number;
 }
 
-export const importContacts = async (file: File): Promise<ImportContactsResponse> => {
-    const formData = new FormData();
-    formData.append('file', file);
-    
-    const response = await api.post<ImportContactsResponse>('/contacts/import', formData, {
-        headers: {
-            'Content-Type': 'multipart/form-data',
-        },
-    });
-    return response.data;
+export const importContacts = async (file: File, skipDuplicates: boolean = true): Promise<ImportContactsResponse> => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<ImportContactsResponse>('/contacts/import', formData, {
+    params: { skip_duplicates: skipDuplicates }
+  });
+  return response.data;
 }

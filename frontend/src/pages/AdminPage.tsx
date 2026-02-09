@@ -6,7 +6,7 @@ import AdminDashboard from '../components/admin/AdminDashboard';
 const AdminPage: React.FC = () => {
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">System Administration</h1>
+      <h1 className="text-3xl font-bold">Administration Système</h1>
       <AdminDashboard />
       <UserManagement />
       <AuditTrail />

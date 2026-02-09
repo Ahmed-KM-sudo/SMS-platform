@@ -14,7 +14,7 @@ class TemplateUpdate(TemplateBase):
 
 class TemplateInDBBase(TemplateBase):
     id_modele: int
-    created_by: int
+    created_by: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 
